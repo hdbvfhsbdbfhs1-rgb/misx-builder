@@ -1,0 +1,29 @@
+name: Build MSIX Package
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download large EXE from Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download v1.0 --pattern "YOUR_APP_FILENAME.exe" --dir app
+
+      - name: Package MSIX with MakeAppx
+        shell: pwsh
+        run: |
+          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object Name -Descending | Select-Object -First 1
+          & $sdk.FullName pack /d app /p MyStoreApp.msix /nv
+
+      - name: Upload MSIX Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StorePackage
+          path: MyStoreApp.msix
